@@ -69,13 +69,11 @@ typedef struct {
 #define FLASH_ACR_LATENCY       (0x7U)
 #define FLASH_ACR_LATENCY_0     (0x0U)
 #define FLASH_ACR_LATENCY_1     (0x1U)
-#define FLASH_ACR_LATENCY_2     (0x2U)
 
 /* RCC bit definitions */
 #define RCC_CFGR_SWS            0x0CU
 #define RCC_CFGR_SW             (0x3U)
 #define RCC_CFGR_SW_HSE         (0x1U)
-#define RCC_CFGR_SW_PLL         (0x2U)
 #define RCC_CFGR_HPRE_DIV1      (0x0U << 4)
 #define RCC_CFGR_PPRE1_DIV1     (0x0U << 8)
 #define RCC_CFGR_PPRE1_DIV2     (0x4U << 8)
@@ -85,6 +83,7 @@ typedef struct {
 #define RCC_CFGR_PLLXTPRE_HSE_Div2  (1U << 17)
 #define RCC_CFGR_PLLXTPRE_PREDIV1_Div2 (1U << 17)
 #define RCC_CFGR_PLLSRC_PREDIV1 (1U << 16)
+#define RCC_CFGR_HPRE           (0xFU << 4)
 #define RCC_CFGR_PLLMULL        (0xFU << 18)
 #define RCC_CFGR_PLLMULL6       (0x4U << 18)
 #define RCC_CFGR_PLLMULL7       (0x5U << 18)
