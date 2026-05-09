@@ -1,55 +1,55 @@
-; STM32F103C8T6 Startup File (Keil/ARM MDK)
-; Bare-metal, no CMSIS
+; STM32F103C8T6 Startup — ARM Compiler V6 (armclang)
 
-                PRESERVE8
-                THUMB
+                .syntax unified
+                .cpu cortex-m3
+                .thumb
 
-; Vector Table
-                AREA    RESET, DATA, READONLY
-                EXPORT  __Vectors
+                .section .vectors, "a"
+                .align 2
+                .global __Vectors
 
-__Vectors       DCD     0x20005000          ; Stack top (20KB SRAM)
-                DCD     Reset_Handler       ; Reset
-                DCD     NMI_Handler
-                DCD     HardFault_Handler
-                DCD     MemManage_Handler
-                DCD     BusFault_Handler
-                DCD     UsageFault_Handler
-                DCD     0, 0, 0, 0          ; Reserved
-                DCD     SVC_Handler
-                DCD     DebugMon_Handler
-                DCD     0
-                DCD     PendSV_Handler
-                DCD     SysTick_Handler
-                ; External interrupts (fill as needed)
-                DCD     WWDG_IRQHandler
-                DCD     PVD_IRQHandler
-                DCD     TAMPER_IRQHandler
-                DCD     RTC_IRQHandler
-                DCD     FLASH_IRQHandler
-                DCD     RCC_IRQHandler
-                DCD     EXTI0_IRQHandler
-                DCD     EXTI1_IRQHandler
-                DCD     EXTI2_IRQHandler
-                DCD     EXTI3_IRQHandler
-                DCD     EXTI4_IRQHandler
+__Vectors:
+                .word   0x20005000
+                .word   Reset_Handler
+                .word   NMI_Handler
+                .word   HardFault_Handler
+                .word   MemManage_Handler
+                .word   BusFault_Handler
+                .word   UsageFault_Handler
+                .word   0
+                .word   0
+                .word   0
+                .word   0
+                .word   SVC_Handler
+                .word   DebugMon_Handler
+                .word   0
+                .word   PendSV_Handler
+                .word   SysTick_Handler
+                .word   WWDG_IRQHandler
+                .word   PVD_IRQHandler
+                .word   TAMPER_IRQHandler
+                .word   RTC_IRQHandler
+                .word   FLASH_IRQHandler
+                .word   RCC_IRQHandler
+                .word   EXTI0_IRQHandler
+                .word   EXTI1_IRQHandler
+                .word   EXTI2_IRQHandler
+                .word   EXTI3_IRQHandler
+                .word   EXTI4_IRQHandler
 
-; Reset Handler
-                AREA    |.text|, CODE, READONLY
-                EXPORT  Reset_Handler
-Reset_Handler   PROC
-                IMPORT  __main
-                BL      __main
-                ENDP
+                .section .text
+                .thumb_func
+                .global Reset_Handler
+Reset_Handler:
+                bl      main
+                b       .
 
-; Default weak handlers
-                MACRO
-                DEF_IRQ $name
-$name           PROC
-                EXPORT $name [WEAK]
-                B       .
-                ENDP
-                MEND
+                .macro  DEF_IRQ name
+                .thumb_func
+                .weak   \name
+                .global \name
+\name:          b       .
+                .endm
 
                 DEF_IRQ NMI_Handler
                 DEF_IRQ HardFault_Handler
@@ -72,4 +72,4 @@ $name           PROC
                 DEF_IRQ EXTI3_IRQHandler
                 DEF_IRQ EXTI4_IRQHandler
 
-                END
+                .end
