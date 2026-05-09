@@ -20,8 +20,9 @@ int main(void) {
     UART_SendString(USART1, "STM32F103 Ready\r\n");
 
     while (1) {
-        GPIO_TogglePin(GPIOC, 13);
-        UART_SendString(USART1, "Blink\r\n");
+        GPIO_WritePin(GPIOC, 13, 0);   /* LED ON  (active low) */
+        Delay_ms(2000);
+        GPIO_WritePin(GPIOC, 13, 1);   /* LED OFF */
         Delay_ms(2000);
     }
 }
