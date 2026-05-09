@@ -1,55 +1,56 @@
-; STM32F103C8T6 Startup — ARM Compiler V6 (armclang)
+; STM32F103C8T6 Startup — ARM Compiler V6 (armasm legacy syntax)
 
-                .syntax unified
-                .cpu cortex-m3
-                .thumb
+                PRESERVE8
+                THUMB
 
-                .section .vectors, "a"
-                .align 2
-                .global __Vectors
+                AREA    RESET, DATA, READONLY
+                EXPORT  __Vectors
 
-__Vectors:
-                .word   0x20005000
-                .word   Reset_Handler
-                .word   NMI_Handler
-                .word   HardFault_Handler
-                .word   MemManage_Handler
-                .word   BusFault_Handler
-                .word   UsageFault_Handler
-                .word   0
-                .word   0
-                .word   0
-                .word   0
-                .word   SVC_Handler
-                .word   DebugMon_Handler
-                .word   0
-                .word   PendSV_Handler
-                .word   SysTick_Handler
-                .word   WWDG_IRQHandler
-                .word   PVD_IRQHandler
-                .word   TAMPER_IRQHandler
-                .word   RTC_IRQHandler
-                .word   FLASH_IRQHandler
-                .word   RCC_IRQHandler
-                .word   EXTI0_IRQHandler
-                .word   EXTI1_IRQHandler
-                .word   EXTI2_IRQHandler
-                .word   EXTI3_IRQHandler
-                .word   EXTI4_IRQHandler
+__Vectors
+                DCD     0x20005000
+                DCD     Reset_Handler
+                DCD     NMI_Handler
+                DCD     HardFault_Handler
+                DCD     MemManage_Handler
+                DCD     BusFault_Handler
+                DCD     UsageFault_Handler
+                DCD     0
+                DCD     0
+                DCD     0
+                DCD     0
+                DCD     SVC_Handler
+                DCD     DebugMon_Handler
+                DCD     0
+                DCD     PendSV_Handler
+                DCD     SysTick_Handler
+                DCD     WWDG_IRQHandler
+                DCD     PVD_IRQHandler
+                DCD     TAMPER_IRQHandler
+                DCD     RTC_IRQHandler
+                DCD     FLASH_IRQHandler
+                DCD     RCC_IRQHandler
+                DCD     EXTI0_IRQHandler
+                DCD     EXTI1_IRQHandler
+                DCD     EXTI2_IRQHandler
+                DCD     EXTI3_IRQHandler
+                DCD     EXTI4_IRQHandler
 
-                .section .text
-                .thumb_func
-                .global Reset_Handler
-Reset_Handler:
-                bl      main
-                b       .
+                AREA    |.text|, CODE, READONLY
 
-                .macro  DEF_IRQ name
-                .thumb_func
-                .weak   \name
-                .global \name
-\name:          b       .
-                .endm
+Reset_Handler   PROC
+                EXPORT  Reset_Handler
+                IMPORT  main
+                BL      main
+                B       .
+                ENDP
+
+                MACRO
+                DEF_IRQ $name
+$name           PROC
+                EXPORT  $name [WEAK]
+                B       .
+                ENDP
+                MEND
 
                 DEF_IRQ NMI_Handler
                 DEF_IRQ HardFault_Handler
@@ -72,4 +73,4 @@ Reset_Handler:
                 DEF_IRQ EXTI3_IRQHandler
                 DEF_IRQ EXTI4_IRQHandler
 
-                .end
+                END
