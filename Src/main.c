@@ -13,10 +13,30 @@ int main(void) {
     /* PC13 = onboard LED, output push-pull */
     GPIO_PinMode(GPIOC, 13, GPIO_MODE_OUTPUT_PP_50MHZ);
 
+    /* Morse timing */
+    #define DOT     200
+    #define DASH    600
+    #define SYM_GAP 200   /* gap between symbols */
+    #define LET_GAP 600   /* gap between letters  */
+    #define WORD_GAP 1400 /* gap between SOS repeats */
+
+    #define LED_ON  GPIO_WritePin(GPIOC, 13, 0)
+    #define LED_OFF GPIO_WritePin(GPIOC, 13, 1)
+
     while (1) {
-        GPIO_WritePin(GPIOC, 13, 0);   /* LED ON  (active low) */
-        Delay_ms(2000);
-        GPIO_WritePin(GPIOC, 13, 1);   /* LED OFF */
-        Delay_ms(2000);
+        /* S: ... */
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(LET_GAP);
+
+        /* O: --- */
+        LED_ON; Delay_ms(DASH); LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DASH); LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DASH); LED_OFF; Delay_ms(LET_GAP);
+
+        /* S: ... */
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(SYM_GAP);
+        LED_ON; Delay_ms(DOT);  LED_OFF; Delay_ms(WORD_GAP);
     }
 }
