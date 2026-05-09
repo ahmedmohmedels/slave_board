@@ -22,6 +22,6 @@ int main(void) {
     while (1) {
         GPIO_TogglePin(GPIOC, 13);
         UART_SendString(USART1, "Blink\r\n");
-        Delay_ms(500);
+        Delay_ms(2000);
     }
 }
