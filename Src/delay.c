@@ -12,7 +12,7 @@ void Delay_Init(void) {
 
 void Delay_ms(uint32_t ms) {
     while (ms--) {
-        SYSTICK->LOAD = 72000U - 1U;   /* 1ms at 72MHz */
+        SYSTICK->LOAD = 8000U - 1U;    /* 1ms at 8MHz (HSI fallback safe) */
         SYSTICK->VAL  = 0U;
         SYSTICK->CTRL |= SYSTICK_CTRL_ENABLE;
         while (!(SYSTICK->CTRL & SYSTICK_CTRL_COUNTFLAG));
@@ -22,7 +22,7 @@ void Delay_ms(uint32_t ms) {
 
 void Delay_us(uint32_t us) {
     while (us--) {
-        SYSTICK->LOAD = 72U - 1U;      /* 1us at 72MHz */
+        SYSTICK->LOAD = 8U - 1U;       /* 1us at 8MHz */
         SYSTICK->VAL  = 0U;
         SYSTICK->CTRL |= SYSTICK_CTRL_ENABLE;
         while (!(SYSTICK->CTRL & SYSTICK_CTRL_COUNTFLAG));

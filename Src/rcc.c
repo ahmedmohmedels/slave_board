@@ -1,9 +1,16 @@
 #include "rcc.h"
 
 void RCC_Init(void) {
-    /* 1. Enable HSE */
+    /* 1. Enable HSE with timeout */
+    uint32_t timeout = 100000;
     RCC->CR |= RCC_CR_HSEON;
-    while (!(RCC->CR & RCC_CR_HSERDY));
+    while (!(RCC->CR & RCC_CR_HSERDY) && --timeout);
+
+    if (timeout == 0) {
+        /* HSE failed — run on HSI 8MHz, no PLL */
+        RCC->CR &= ~RCC_CR_HSEON;
+        return;
+    }
 
     /* 2. Set Flash latency to 2 wait states (required at 72MHz) */
     FLASH_ACR = FLASH_ACR_PRFTBE | FLASH_ACR_LATENCY_2;
