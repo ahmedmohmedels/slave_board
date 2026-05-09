@@ -93,6 +93,7 @@
 
         <CommonProperty>
           <UseCPPCompiler>0</UseCPPCompiler>
+          <uAC6>1</uAC6>
           <RVCTCodeConst>0</RVCTCodeConst>
           <RVCTZI>0</RVCTZI>
           <RVCTOtherData>0</RVCTOtherData>
