@@ -5,10 +5,7 @@
 #include "delay.h"
 
 int main(void) {
-    /* System clock: 72MHz via PLL */
-    RCC_Init();
-
-    /* SysTick delay */
+    /* Skip PLL - use HSI 8MHz directly */
     Delay_Init();
 
     /* Enable GPIOC clock (onboard LED = PC13) */
