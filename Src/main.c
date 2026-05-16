@@ -66,12 +66,8 @@ static uint8_t read_encoder(void) {
     if (clk_now == clk_last) return ENC_NONE;
     dt = GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN);
     clk_last = clk_now;
-    /* On falling edge: DT high = CW, DT low = CCW
-       On rising edge:  DT low  = CW, DT high = CCW */
-    if (clk_now == 0)
-        return (dt == 1) ? ENC_CW : ENC_CCW;
-    else
-        return (dt == 0) ? ENC_CW : ENC_CCW;
+    if (clk_now == 0) return (dt == 1) ? ENC_CCW : ENC_CW;
+    return ENC_NONE;
 }
 
 static uint8_t read_button(void) {
