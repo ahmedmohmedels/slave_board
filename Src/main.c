@@ -6,9 +6,9 @@
 
 /* ── Pins ────────────────────────────────────────────────────────────────── */
 #define ENC_CLK_PORT  GPIOA
-#define ENC_CLK_PIN   1U
+#define ENC_CLK_PIN   2U
 #define ENC_DT_PORT   GPIOA
-#define ENC_DT_PIN    2U
+#define ENC_DT_PIN    1U
 #define ENC_SW_PORT   GPIOB
 #define ENC_SW_PIN    0U
 #define BUZ_PORT      GPIOB
