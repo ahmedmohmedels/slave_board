@@ -33,8 +33,8 @@ void EXTI1_IRQHandler(void) {
         if ((now - last_time) < 5U) return;   /* ignore bounces < 5ms */
         last_time = now;
         dt = GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN);
-        if (dt == 1) enc_count++;
-        else         enc_count--;
+        if (dt == 1) enc_count--;
+        else         enc_count++;
     }
 }
 
