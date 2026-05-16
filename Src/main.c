@@ -274,17 +274,11 @@ int main(void) {
         /* Display */
         LCD_SetCursor(0, 1); LCD_Print("Physiofix.pro");
 
-        /* P in Morse: .--.  */
-        buzz_tone(800, 100); Delay_ms(100);   /* . */
-        buzz_tone(800, 300); Delay_ms(100);   /* - */
-        buzz_tone(800, 300); Delay_ms(100);   /* - */
-        buzz_tone(800, 100); Delay_ms(300);   /* . + letter gap */
-
-        /* F in Morse: ..-.  */
-        buzz_tone(800, 100); Delay_ms(100);   /* . */
-        buzz_tone(800, 100); Delay_ms(100);   /* . */
-        buzz_tone(800, 300); Delay_ms(100);   /* - */
-        buzz_tone(800, 100); Delay_ms(100);   /* . */
+        /* Welcome sound: be be be beeeep */
+        buzz_tone(1000, 80);  Delay_ms(80);
+        buzz_tone(1000, 80);  Delay_ms(80);
+        buzz_tone(1000, 80);  Delay_ms(80);
+        buzz_tone(1000, 500);
 
         /* Flash LED for remaining time up to 3 sec */
         t = Delay_GetTick();
