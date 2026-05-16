@@ -1,81 +1,78 @@
 #include "stm32f103xx.h"
 #include "gpio.h"
 #include "delay.h"
-#include "rs485.h"
-#include "protocol.h"
 
-/* PC13 = heartbeat LED (active low on Blue Pill) */
+/*
+ * Button-held LED dimmer
+ *   LED    : PC13 (active LOW on Blue Pill)
+ *   Button : PA0  (pulled up internally; press = LOW)
+ *
+ * Behaviour:
+ *   - Button held  → LED breathes (fades in then out, repeats)
+ *   - Button release → LED off immediately
+ *   - Debounce: 20ms
+ */
+
 #define LED_PORT    GPIOC
 #define LED_PIN     13U
 
-/* Head status table */
-static HeadStatus_t heads[2];   /* index 0 = Head1, index 1 = Head2 */
+#define BTN_PORT    GPIOA
+#define BTN_PIN     0U
 
-static void handle_incoming(void) {
-    uint8_t cmd, head_id, payload[8], plen;
+#define DEBOUNCE_MS 20U
+#define PWM_STEPS   100U    /* 0–100 duty steps                */
+#define STEP_US     100U    /* period per PWM cycle = 10ms     */
 
-    if (!RS485_DataAvailable()) return;
-
-    if (!Proto_Receive(&cmd, &head_id, payload, &plen)) return;
-
-    uint8_t idx = (head_id == HEAD_ID_1) ? 0U : 1U;
-
-    if (cmd == CMD_ANNOUNCE) {
-        heads[idx].head_id    = head_id;
-        heads[idx].registered = 1;
-        heads[idx].missed_pings = 0;
-    } else if (cmd == CMD_ACK) {
-        heads[idx].missed_pings  = 0;
-        if (plen >= ACK_PAYLOAD_LEN) {
-            heads[idx].last_temp    = payload[ACK_TEMP_IDX];
-            heads[idx].button_state = payload[ACK_BUTTON_IDX];
-        }
-    }
+/* Returns 1 if button is currently pressed (debounced) */
+static uint8_t button_pressed(void) {
+    if (GPIO_ReadPin(BTN_PORT, BTN_PIN) != 0U) return 0;   /* not pressed */
+    Delay_ms(DEBOUNCE_MS);
+    return (GPIO_ReadPin(BTN_PORT, BTN_PIN) == 0U) ? 1U : 0U;
 }
 
-static uint8_t session_active = 0;
+/* Software PWM: one full cycle at given duty (0–100), active LOW */
+static void pwm_cycle(uint32_t duty) {
+    uint32_t on  = duty * STEP_US / PWM_STEPS;
+    uint32_t off = STEP_US - on;
 
-static void ping_task(void) {
-    static uint32_t last_ping = 0;
-
-    if ((Delay_GetTick() - last_ping) < PING_INTERVAL_MS) return;
-    last_ping = Delay_GetTick();
-
-    for (uint8_t i = 0; i < 2U; i++) {
-        if (!heads[i].registered) continue;
-
-        Proto_SendPing(heads[i].head_id);
-        heads[i].missed_pings++;
-
-        if (heads[i].missed_pings >= MAX_MISSED_PINGS) {
-            /* Head absent — stop session */
-            session_active = 0;
-            /* TODO: trigger alarm / notify DWIN display */
-        }
-    }
+    if (on)  { GPIO_WritePin(LED_PORT, LED_PIN, 0); Delay_us(on);  }
+    if (off) { GPIO_WritePin(LED_PORT, LED_PIN, 1); Delay_us(off); }
 }
 
 int main(void) {
-    Delay_Init();   /* Must call first — enables 1ms SysTick ISR */
+    Delay_Init();
 
-    /* Heartbeat LED */
+    /* LED pin */
     RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;
     GPIO_PinMode(LED_PORT, LED_PIN, GPIO_MODE_OUTPUT_PP_50MHZ);
+    GPIO_WritePin(LED_PORT, LED_PIN, 1);   /* off */
 
-    /* RS485 bus @ 9600 baud (suitable for 2-head sensor data) */
-    RS485_Init(9600);
+    /* Button pin — input pull-up (CNF=10, ODR=1) */
+    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN;
+    GPIO_PinMode(BTN_PORT, BTN_PIN, GPIO_MODE_INPUT_PUPD);
+    GPIO_WritePin(BTN_PORT, BTN_PIN, 1);   /* ODR=1 → pull-up */
 
-    /* Main loop */
-    uint32_t last_blink = 0;
+    uint32_t duty = 0;
+    uint8_t  rising = 1;   /* 1 = fade in, 0 = fade out */
 
     while (1) {
-        /* Heartbeat: blink PC13 every 500ms = system not stuck */
-        if ((Delay_GetTick() - last_blink) >= 500U) {
-            last_blink = Delay_GetTick();
-            GPIO_TogglePin(LED_PORT, LED_PIN);
-        }
+        if (button_pressed()) {
+            /* One PWM cycle at current duty */
+            pwm_cycle(duty);
 
-        handle_incoming();
-        ping_task();
+            /* Advance duty for next cycle */
+            if (rising) {
+                duty++;
+                if (duty >= PWM_STEPS) { duty = PWM_STEPS; rising = 0; }
+            } else {
+                if (duty == 0) { rising = 1; }
+                else duty--;
+            }
+        } else {
+            /* Released — LED off, reset dim state */
+            GPIO_WritePin(LED_PORT, LED_PIN, 1);
+            duty  = 0;
+            rising = 1;
+        }
     }
 }
