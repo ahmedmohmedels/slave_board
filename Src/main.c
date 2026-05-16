@@ -31,11 +31,11 @@ void EXTI1_IRQHandler(void) {
         now = Delay_GetTick();
         if ((now - last_time) < 5U) return;
         last_time = now;
-        /* On CLK rising: DT=0 means CW, DT=1 means CCW */
+        /* On CLK rising: DT=0 means CCW, DT=1 means CW */
         if (GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN) == 0)
-            enc_count++;   /* CW = next */
-        else
             enc_count--;   /* CCW = prev */
+        else
+            enc_count++;   /* CW = next */
     }
 }
 
