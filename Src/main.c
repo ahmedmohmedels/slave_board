@@ -31,8 +31,8 @@ void EXTI1_IRQHandler(void) {
         now = Delay_GetTick();
         if ((now - last_time) < 5U) return;
         last_time = now;
-        /* On CLK falling: DT=1 means CW, DT=0 means CCW */
-        if (GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN))
+        /* On CLK rising: DT=0 means CW, DT=1 means CCW */
+        if (GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN) == 0)
             enc_count++;   /* CW = next */
         else
             enc_count--;   /* CCW = prev */
@@ -196,8 +196,8 @@ int main(void) {
     /* EXTI1 on PA1 — both edges */
     AFIO->EXTICR[0] = (AFIO->EXTICR[0] & ~(0xFU << 4)) | (0x0U << 4); /* PA1 */
     EXTI->IMR  |= (1U << 1);
-    EXTI->RTSR &= ~(1U << 1);
-    EXTI->FTSR |= (1U << 1);
+    EXTI->RTSR |= (1U << 1);
+    EXTI->FTSR &= ~(1U << 1);
     NVIC_EnableIRQ(EXTI1_IRQn);
 
     GPIO_PinMode(ENC_SW_PORT, ENC_SW_PIN, GPIO_MODE_INPUT_PUPD);
