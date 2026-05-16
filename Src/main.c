@@ -65,6 +65,16 @@ static void pwm_set(uint32_t d) { TIM3->CCR1 = d; }
 static void pwm_off(void)       { pwm_set(0); }
 
 /* ── Buzzer ──────────────────────────────────────────────────────────────── */
+static void buzz_tone(uint32_t freq, uint32_t dur_ms) {
+    uint32_t i;
+    uint32_t half_us = 500000U / freq;
+    uint32_t cycles  = (dur_ms * 1000U) / (half_us * 2U);
+    for (i = 0; i < cycles; i++) {
+        GPIO_WritePin(BUZ_PORT, BUZ_PIN, 1); Delay_us(half_us);
+        GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0); Delay_us(half_us);
+    }
+}
+
 static void beep(uint32_t dur_ms) {
     uint32_t i;
     uint32_t cycles = (dur_ms * 1000U) / 1000U;
@@ -221,7 +231,15 @@ int main(void) {
                 show_running(mode_sel, rem_sec);
             }
             if (rem_sec == 0U) {
-                running = 0; pwm_off(); beep(500);
+                running = 0; pwm_off();
+                /* Mario-style victory jingle */
+                buzz_tone(660, 100); Delay_ms(30);
+                buzz_tone(660, 100); Delay_ms(30);
+                buzz_tone(660, 100); Delay_ms(30);
+                buzz_tone(510, 100); Delay_ms(30);
+                buzz_tone(660, 100); Delay_ms(30);
+                buzz_tone(770, 150); Delay_ms(30);
+                buzz_tone(380, 150);
                 show_idle(idle_sel, mode_sel, freq_sel, time_min);
                 continue;
             }
