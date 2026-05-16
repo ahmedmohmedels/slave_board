@@ -26,15 +26,16 @@ static volatile int8_t enc_count = 0;   /* +1 per CW step, -1 per CCW step */
 void EXTI1_IRQHandler(void) {
     static uint32_t last_time = 0;
     uint32_t now;
-    uint8_t dt;
     if (EXTI->PR & (1U << 1)) {
         EXTI->PR = (1U << 1);
         now = Delay_GetTick();
-        if ((now - last_time) < 5U) return;   /* ignore bounces < 5ms */
+        if ((now - last_time) < 5U) return;
         last_time = now;
-        dt = GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN);
-        if (dt == 1) enc_count--;
-        else         enc_count++;
+        /* On CLK falling: DT=1 means CW, DT=0 means CCW */
+        if (GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN))
+            enc_count++;   /* CW = next */
+        else
+            enc_count--;   /* CCW = prev */
     }
 }
 
