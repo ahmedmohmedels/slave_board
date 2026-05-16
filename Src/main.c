@@ -256,6 +256,48 @@ int main(void) {
     pwm_init();
     I2C1_Init();
     LCD_Init();
+
+    /* ── Startup routine (3 sec) ─────────────────────────────────────────
+     * - Display: "Physiofix.pro"
+     * - LED PC13 flashes
+     * - Buzzer: P and F in Morse
+     *   P = .--.   F = ..-.
+     */
+    {
+        uint8_t  i;
+        uint32_t t;
+
+        /* LED pin */
+        GPIO_PinMode(GPIOC, 13U, GPIO_MODE_OUTPUT_PP_50MHZ);
+        GPIO_WritePin(GPIOC, 13U, 1);
+
+        /* Display */
+        LCD_SetCursor(0, 1); LCD_Print("Physiofix.pro");
+
+        /* P in Morse: .--.  */
+        buzz_tone(800, 100); Delay_ms(100);   /* . */
+        buzz_tone(800, 300); Delay_ms(100);   /* - */
+        buzz_tone(800, 300); Delay_ms(100);   /* - */
+        buzz_tone(800, 100); Delay_ms(300);   /* . + letter gap */
+
+        /* F in Morse: ..-.  */
+        buzz_tone(800, 100); Delay_ms(100);   /* . */
+        buzz_tone(800, 100); Delay_ms(100);   /* . */
+        buzz_tone(800, 300); Delay_ms(100);   /* - */
+        buzz_tone(800, 100); Delay_ms(100);   /* . */
+
+        /* Flash LED for remaining time up to 3 sec */
+        t = Delay_GetTick();
+        i = 0;
+        while ((Delay_GetTick() - t) < 1000U) {
+            GPIO_WritePin(GPIOC, 13U, i & 1U);
+            i++;
+            Delay_ms(100);
+        }
+        GPIO_WritePin(GPIOC, 13U, 1);   /* LED off */
+        LCD_Clear();
+    }
+
     show_idle(idle_sel, mode_sel, pwr, time_min, freq_sel);
 
     while (1) {
