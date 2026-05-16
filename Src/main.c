@@ -4,9 +4,9 @@
 
 /*
  * Button PB0 held:
- *   PC13 LED  - breathes (soft PWM)
- *   PB1  Buzzer - tone dims from 2000Hz down to 200Hz as duty rises
- * Release: both off
+ *   1. Buzzer "says" PHYSIOFIX in robotic tones (one time)
+ *   2. Then LED breathes + buzzer dims frequency continuously
+ * Release: both off, resets
  */
 
 #define LED_PORT   GPIOC
@@ -17,26 +17,53 @@
 #define BUZ_PIN    1U
 
 #define STEP_COUNT    100U
-#define STEP_CYCLES   3U
-
-/* Each "tick" = 50us. PWM period = 50us * STEP_COUNT = 5ms */
+#define STEP_CYCLES   2U
 #define TICK_US       50U
+#define BUZ_TICKS_MIN 5U
+#define BUZ_TICKS_MAX 50U
 
-/* Buzzer: 2000Hz at duty=0 -> 200Hz at duty=100
- * half_period_us = 500000/freq
- * at 2000Hz -> 250us -> 5 ticks
- * at  200Hz -> 2500us -> 50 ticks
+/* Play a tone: freq in Hz, duration in ms */
+static void buzz_tone(uint32_t freq, uint32_t dur_ms) {
+    uint32_t half_us = 500000U / freq;
+    uint32_t cycles  = (dur_ms * 1000U) / (half_us * 2U);
+    uint32_t i;
+    for (i = 0; i < cycles; i++) {
+        GPIO_WritePin(BUZ_PORT, BUZ_PIN, 1);
+        Delay_us(half_us);
+        GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
+        Delay_us(half_us);
+    }
+}
+
+static void buzz_gap(uint32_t ms) {
+    GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
+    Delay_ms(ms);
+}
+
+/*
+ * Robotic letter map — each letter = short sequence of tones
+ * Two tones per letter: pitch encodes the letter, slight variation = robotic feel
  */
-#define BUZ_TICKS_MIN  5U    /* high freq */
-#define BUZ_TICKS_MAX  50U   /* low freq  */
+static void say_physiofix(void) {
+    /* P */ buzz_tone(600, 80);  buzz_gap(40); buzz_tone(900, 60);  buzz_gap(80);
+    /* H */ buzz_tone(700, 60);  buzz_gap(30); buzz_tone(700, 60);  buzz_gap(30); buzz_tone(700, 60); buzz_gap(80);
+    /* Y */ buzz_tone(1100, 100); buzz_gap(30); buzz_tone(800, 60); buzz_gap(80);
+    /* S */ buzz_tone(1300, 50); buzz_gap(20); buzz_tone(1300, 50); buzz_gap(20); buzz_tone(1300, 50); buzz_gap(80);
+    /* I */ buzz_tone(1500, 120); buzz_gap(80);
+    /* O */ buzz_tone(500, 180);  buzz_gap(80);
+    /* F */ buzz_tone(900, 60);  buzz_gap(20); buzz_tone(900, 60);  buzz_gap(20); buzz_tone(1200, 80); buzz_gap(80);
+    /* I */ buzz_tone(1500, 120); buzz_gap(80);
+    /* X */ buzz_tone(1000, 80); buzz_gap(20); buzz_tone(600, 80);  buzz_gap(120);
+}
 
 int main(void) {
-    uint32_t duty      = 0;
-    uint8_t  rising    = 1;
-    uint32_t cycle     = 0;
-    uint32_t buz_tick  = 0;
-    uint32_t buz_half;         /* half-period in ticks */
+    uint32_t duty     = 0;
+    uint8_t  rising   = 1;
+    uint32_t cycle    = 0;
+    uint32_t buz_tick = 0;
+    uint32_t buz_half;
     uint32_t t;
+    uint8_t  said     = 0;   /* 1 = already played the word */
 
     Delay_Init();
 
@@ -53,26 +80,27 @@ int main(void) {
     while (1) {
         if (GPIO_ReadPin(BTN_PORT, BTN_PIN) == 0U) {
 
-            /* buzzer half-period grows as duty rises (freq drops) */
+            /* Say "PHYSIOFIX" once on first press */
+            if (!said) {
+                say_physiofix();
+                said = 1;
+            }
+
+            /* LED + buzzer dim loop */
             buz_half = BUZ_TICKS_MIN + (BUZ_TICKS_MAX - BUZ_TICKS_MIN) * duty / STEP_COUNT;
 
-            /* run one PWM period tick by tick */
             for (t = 0; t < STEP_COUNT; t++) {
-                /* LED: on for first 'duty' ticks, off for rest */
                 if (t < duty) GPIO_WritePin(LED_PORT, LED_PIN, 0);
                 else          GPIO_WritePin(LED_PORT, LED_PIN, 1);
 
-                /* Buzzer: toggle every buz_half ticks */
                 buz_tick++;
                 if (buz_tick >= buz_half) {
                     buz_tick = 0;
                     GPIO_TogglePin(BUZ_PORT, BUZ_PIN);
                 }
-
                 Delay_us(TICK_US);
             }
 
-            /* advance brightness */
             cycle++;
             if (cycle >= STEP_CYCLES) {
                 cycle = 0;
@@ -92,6 +120,7 @@ int main(void) {
             rising   = 1;
             cycle    = 0;
             buz_tick = 0;
+            said     = 0;   /* reset so it plays again next press */
         }
     }
 }
