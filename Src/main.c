@@ -239,16 +239,18 @@ int main(void) {
         /* ── Set time screen ──────────────────────────────────────────── */
         if (set_time) {
             enc = read_encoder();
-            btn = read_button();
             if (enc == ENC_CW) {
                 if (time_min < TIME_MAX) time_min++;
-                beep(10); show_set_time(time_min);
+                show_set_time(time_min);
             } else if (enc == ENC_CCW) {
                 if (time_min > TIME_MIN) time_min--;
-                beep(10); show_set_time(time_min);
-            } else if (btn == BTN_SHORT || btn == BTN_LONG) {
-                set_time = 0; beep(100);
-                show_idle(idle_sel, mode_sel, freq_sel, time_min);
+                show_set_time(time_min);
+            } else {
+                btn = read_button();
+                if (btn == BTN_SHORT || btn == BTN_LONG) {
+                    set_time = 0; beep(100);
+                    show_idle(idle_sel, mode_sel, freq_sel, time_min);
+                }
             }
             continue;
         }
