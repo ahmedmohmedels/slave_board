@@ -19,22 +19,22 @@ void SysTick_Handler(void) {
 
     if (!led_breath_en) return;
 
-    /* 10ms PWM period (10 ticks), duty 0-100 */
+    /* 10ms PWM period (10 ticks), duty 0-10 */
     pwm_cnt++;
     if (pwm_cnt >= 10U) pwm_cnt = 0;
 
     /* PC13 active LOW */
-    if (pwm_cnt < (duty / 10U))
+    if (pwm_cnt < duty)
         GPIOC->BRR  = (1U << 13);   /* ON  */
     else
         GPIOC->BSRR = (1U << 13);   /* OFF */
 
-    /* Step duty every 20ms → full breath = 10*20*2ms = 400ms * 2 = ~4sec */
+    /* Step duty every 10ms → full breath = 10*10*2ms = 200ms * 2 = ~4sec */
     step_cnt++;
-    if (step_cnt >= 20U) {
+    if (step_cnt >= 10U) {
         step_cnt = 0;
-        if (rising) { if (duty < 100U) duty++; else rising = 0; }
-        else        { if (duty > 0U)   duty--; else rising = 1; }
+        if (rising) { if (duty < 10U) duty++; else rising = 0; }
+        else        { if (duty > 0U)  duty--; else rising = 1; }
     }
 }
 
