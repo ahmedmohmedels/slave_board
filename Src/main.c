@@ -40,6 +40,9 @@ static void pwm_cycle(uint32_t duty) {
 }
 
 int main(void) {
+    uint32_t duty  = 0;
+    uint8_t  rising = 1;   /* 1 = fade in, 0 = fade out */
+
     Delay_Init();
 
     /* LED pin */
@@ -51,9 +54,6 @@ int main(void) {
     RCC->APB2ENR |= RCC_APB2ENR_IOPAEN;
     GPIO_PinMode(BTN_PORT, BTN_PIN, GPIO_MODE_INPUT_PUPD);
     GPIO_WritePin(BTN_PORT, BTN_PIN, 1);   /* ODR=1 → pull-up */
-
-    uint32_t duty = 0;
-    uint8_t  rising = 1;   /* 1 = fade in, 0 = fade out */
 
     while (1) {
         if (button_pressed()) {
