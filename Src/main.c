@@ -18,7 +18,7 @@
 
 #define PWM_PERIOD_US  1000U
 #define STEP_COUNT     100U
-#define STEP_CYCLES    10U
+#define STEP_CYCLES    3U
 
 int main(void) {
     uint32_t duty   = 0;
