@@ -22,17 +22,19 @@
 /* ── Encoder ISR state ───────────────────────────────────────────────────── */
 static volatile int8_t enc_count = 0;   /* +1 per CW step, -1 per CCW step */
 
-/* EXTI1 fires on every CLK edge */
+/* EXTI1 fires on CLK falling edge */
 void EXTI1_IRQHandler(void) {
+    static uint32_t last_time = 0;
+    uint32_t now;
     uint8_t dt;
     if (EXTI->PR & (1U << 1)) {
-        EXTI->PR = (1U << 1);   /* clear flag */
+        EXTI->PR = (1U << 1);
+        now = Delay_GetTick();
+        if ((now - last_time) < 5U) return;   /* ignore bounces < 5ms */
+        last_time = now;
         dt = GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN);
-        /* CLK just changed — if DT != CLK level: CW, else CCW */
-        if (GPIO_ReadPin(ENC_CLK_PORT, ENC_CLK_PIN) != dt)
-            enc_count++;
-        else
-            enc_count--;
+        if (dt == 1) enc_count++;
+        else         enc_count--;
     }
 }
 
