@@ -232,14 +232,11 @@ int main(void) {
             }
             if (rem_sec == 0U) {
                 running = 0; pwm_off();
-                /* Mario-style victory jingle */
-                buzz_tone(660, 100); Delay_ms(30);
-                buzz_tone(660, 100); Delay_ms(30);
-                buzz_tone(660, 100); Delay_ms(30);
-                buzz_tone(510, 100); Delay_ms(30);
-                buzz_tone(660, 100); Delay_ms(30);
-                buzz_tone(770, 150); Delay_ms(30);
-                buzz_tone(380, 150);
+                /* END in Morse: E=. N=-. D=-.. */
+                /* dot=100ms, dash=300ms, gap between symbols=100ms, gap between letters=300ms */
+                buzz_tone(800, 100); Delay_ms(300);                                      /* E: . */
+                buzz_tone(800, 300); Delay_ms(100); buzz_tone(800, 100); Delay_ms(300);  /* N: -. */
+                buzz_tone(800, 300); Delay_ms(100); buzz_tone(800, 100); Delay_ms(100); buzz_tone(800, 100); /* D: -.. */
                 show_idle(idle_sel, mode_sel, freq_sel, time_min);
                 continue;
             }
