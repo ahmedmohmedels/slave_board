@@ -193,7 +193,7 @@ int main(void) {
     /* EXTI1 on PA1 — both edges */
     AFIO->EXTICR[0] = (AFIO->EXTICR[0] & ~(0xFU << 4)) | (0x0U << 4); /* PA1 */
     EXTI->IMR  |= (1U << 1);
-    EXTI->RTSR |= (1U << 1);
+    EXTI->RTSR &= ~(1U << 1);
     EXTI->FTSR |= (1U << 1);
     NVIC_EnableIRQ(EXTI1_IRQn);
 
