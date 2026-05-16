@@ -439,6 +439,16 @@
               <FileType>1</FileType>
               <FilePath>..\Src\protocol.c</FilePath>
             </File>
+            <File>
+              <FileName>i2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Src\i2c.c</FilePath>
+            </File>
+            <File>
+              <FileName>lcd1602.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Src\lcd1602.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -488,6 +498,16 @@
               <FileName>protocol.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Inc\protocol.h</FilePath>
+            </File>
+            <File>
+              <FileName>i2c.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Inc\i2c.h</FilePath>
+            </File>
+            <File>
+              <FileName>lcd1602.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Inc\lcd1602.h</FilePath>
             </File>
           </Files>
         </Group>

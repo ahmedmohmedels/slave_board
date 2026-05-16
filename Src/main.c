@@ -1,6 +1,8 @@
 #include "stm32f103xx.h"
 #include "gpio.h"
 #include "delay.h"
+#include "i2c.h"
+#include "lcd1602.h"
 
 #define LED_PORT   GPIOC
 #define LED_PIN    13U
@@ -15,13 +17,12 @@
 #define BUZ_TICKS_MIN 5U
 #define BUZ_TICKS_MAX 50U
 
-/* Play one half-cycle and return 0 if button released (interrupt) */
 static uint8_t buzz_tone(uint32_t freq, uint32_t dur_ms) {
     uint32_t half_us = 500000U / freq;
     uint32_t cycles  = (dur_ms * 1000U) / (half_us * 2U);
     uint32_t i;
     for (i = 0; i < cycles; i++) {
-        if (GPIO_ReadPin(BTN_PORT, BTN_PIN) != 0U) return 0;  /* interrupted */
+        if (GPIO_ReadPin(BTN_PORT, BTN_PIN) != 0U) return 0;
         GPIO_WritePin(BUZ_PORT, BUZ_PIN, 1);
         Delay_us(half_us);
         GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
@@ -49,9 +50,9 @@ static uint8_t say_physiofix(void) {
     /* F */ PLAY(900,60);  GAP(20); PLAY(900,60);  GAP(20); PLAY(1200,80); GAP(80);
     /* I */ PLAY(1500,120);GAP(80);
     /* X */ PLAY(1000,80); GAP(20); PLAY(600,80);  GAP(120);
-    return 1;   /* completed */
+    return 1;
 done:
-    return 0;   /* interrupted */
+    return 0;
 }
 
 int main(void) {
@@ -65,22 +66,32 @@ int main(void) {
 
     Delay_Init();
 
+    /* LED */
     RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;
     GPIO_PinMode(LED_PORT, LED_PIN, GPIO_MODE_OUTPUT_PP_50MHZ);
     GPIO_WritePin(LED_PORT, LED_PIN, 1);
 
+    /* Button + Buzzer */
     RCC->APB2ENR |= RCC_APB2ENR_IOPBEN;
     GPIO_PinMode(BTN_PORT, BTN_PIN, GPIO_MODE_INPUT_PUPD);
     GPIO_WritePin(BTN_PORT, BTN_PIN, 1);
     GPIO_PinMode(BUZ_PORT, BUZ_PIN, GPIO_MODE_OUTPUT_PP_50MHZ);
     GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
 
+    /* LCD */
+    I2C1_Init();
+    LCD_Init();
+    LCD_SetCursor(0, 3);
+    LCD_Print("PHYSIOFIX");
+    LCD_SetCursor(1, 4);
+    LCD_Print("v1.0");
+
     while (1) {
         if (GPIO_ReadPin(BTN_PORT, BTN_PIN) == 0U) {
 
             if (!said) {
                 said = 1;
-                if (!say_physiofix()) goto released;  /* button released mid-word */
+                if (!say_physiofix()) goto released;
             }
 
             buz_half = BUZ_TICKS_MIN + (BUZ_TICKS_MAX - BUZ_TICKS_MIN) * duty / STEP_COUNT;

@@ -129,6 +129,40 @@ typedef struct {
 #define RCC_APB1ENR_USART2EN (1U << 17)
 #define RCC_APB1ENR_TIM2EN  (1U << 0)
 #define RCC_APB1ENR_TIM3EN  (1U << 1)
+#define RCC_APB1ENR_I2C1EN  (1U << 21)
+#define RCC_APB2ENR_IOPBEN_ALT (1U << 3)  /* already defined, alias */
+
+/* I2C */
+#define I2C1_BASE           (APB1PERIPH_BASE + 0x5400UL)
+
+typedef struct {
+    volatile uint32_t CR1;
+    volatile uint32_t CR2;
+    volatile uint32_t OAR1;
+    volatile uint32_t OAR2;
+    volatile uint32_t DR;
+    volatile uint32_t SR1;
+    volatile uint32_t SR2;
+    volatile uint32_t CCR;
+    volatile uint32_t TRISE;
+} I2C_TypeDef;
+
+#define I2C1  ((I2C_TypeDef *)I2C1_BASE)
+
+/* I2C CR1 bits */
+#define I2C_CR1_PE          (1U << 0)
+#define I2C_CR1_START       (1U << 8)
+#define I2C_CR1_STOP        (1U << 9)
+#define I2C_CR1_ACK         (1U << 10)
+#define I2C_CR1_SWRST       (1U << 15)
+
+/* I2C SR1 bits */
+#define I2C_SR1_SB          (1U << 0)
+#define I2C_SR1_ADDR        (1U << 1)
+#define I2C_SR1_BTF         (1U << 2)
+#define I2C_SR1_TXE         (1U << 7)
+#define I2C_SR1_RXNE        (1U << 6)
+#define I2C_SR1_AF          (1U << 10)
 
 /* Flash latency */
 #define FLASH_BASE          0x40022000UL
