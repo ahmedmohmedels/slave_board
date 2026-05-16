@@ -164,7 +164,39 @@ typedef struct {
 #define I2C_SR1_RXNE        (1U << 6)
 #define I2C_SR1_AF          (1U << 10)
 
-/* Flash latency */
+/* EXTI */
+#define EXTI_BASE           0x40010400UL
+typedef struct {
+    volatile uint32_t IMR;
+    volatile uint32_t EMR;
+    volatile uint32_t RTSR;
+    volatile uint32_t FTSR;
+    volatile uint32_t SWIER;
+    volatile uint32_t PR;
+} EXTI_TypeDef;
+#define EXTI  ((EXTI_TypeDef *)EXTI_BASE)
+
+/* AFIO */
+#define AFIO_BASE           0x40010000UL
+typedef struct {
+    volatile uint32_t EVCR;
+    volatile uint32_t MAPR;
+    volatile uint32_t EXTICR[4];
+} AFIO_TypeDef;
+#define AFIO  ((AFIO_TypeDef *)AFIO_BASE)
+
+/* NVIC */
+#define NVIC_BASE           0xE000E100UL
+typedef struct {
+    volatile uint32_t ISER[8];
+    uint32_t RESERVED[24];
+    volatile uint32_t ICER[8];
+} NVIC_TypeDef;
+#define NVIC  ((NVIC_TypeDef *)NVIC_BASE)
+#define NVIC_EnableIRQ(irq)  (NVIC->ISER[(irq) >> 5] = (1U << ((irq) & 0x1F)))
+
+/* EXTI IRQ numbers */
+#define EXTI1_IRQn  7U
 #define FLASH_BASE          0x40022000UL
 #define FLASH_ACR           (*(volatile uint32_t *)(FLASH_BASE + 0x00))
 #define FLASH_ACR_LATENCY_2 (0x02U)
