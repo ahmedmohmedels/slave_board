@@ -6,9 +6,9 @@
 
 /* ── Pins ────────────────────────────────────────────────────────────────── */
 #define ENC_CLK_PORT  GPIOA
-#define ENC_CLK_PIN   2U
+#define ENC_CLK_PIN   1U
 #define ENC_DT_PORT   GPIOA
-#define ENC_DT_PIN    1U
+#define ENC_DT_PIN    2U
 #define ENC_SW_PORT   GPIOB
 #define ENC_SW_PIN    0U
 #define BUZ_PORT      GPIOB
@@ -55,19 +55,31 @@ static void beep(uint32_t dur_ms) {
 #define BTN_SHORT 1
 #define BTN_LONG  2
 
-static uint8_t clk_last = 1;
 
 static uint8_t read_encoder(void) {
-    uint8_t clk_now = GPIO_ReadPin(ENC_CLK_PORT, ENC_CLK_PIN);
-    uint8_t dt;
-    if (clk_now == clk_last) return ENC_NONE;
-    Delay_ms(5);
-    clk_now = GPIO_ReadPin(ENC_CLK_PORT, ENC_CLK_PIN);
-    if (clk_now == clk_last) return ENC_NONE;
-    dt = GPIO_ReadPin(ENC_DT_PORT, ENC_DT_PIN);
-    clk_last = clk_now;
-    if (clk_now == 0) return (dt == 1) ? ENC_CCW : ENC_CW;
-    return ENC_NONE;
+    static uint8_t state = 0;
+    uint8_t clk = GPIO_ReadPin(ENC_CLK_PORT, ENC_CLK_PIN);
+    uint8_t dt  = GPIO_ReadPin(ENC_DT_PORT,  ENC_DT_PIN);
+    uint8_t result = ENC_NONE;
+
+    /* Simple state machine: track CLK+DT transitions
+     * state encodes last {CLK,DT} as bits [1:0] */
+    uint8_t now = (uint8_t)((clk << 1) | dt);
+    uint8_t prev = state;
+    state = now;
+
+    /* CW sequence:  11->01->00->10->11
+     * CCW sequence: 11->10->00->01->11 */
+    if      (prev == 0x3 && now == 0x1) result = ENC_CW;
+    else if (prev == 0x1 && now == 0x0) result = ENC_CW;
+    else if (prev == 0x0 && now == 0x2) result = ENC_CW;
+    else if (prev == 0x2 && now == 0x3) result = ENC_CW;
+    else if (prev == 0x3 && now == 0x2) result = ENC_CCW;
+    else if (prev == 0x2 && now == 0x0) result = ENC_CCW;
+    else if (prev == 0x0 && now == 0x1) result = ENC_CCW;
+    else if (prev == 0x1 && now == 0x3) result = ENC_CCW;
+
+    return result;
 }
 
 static uint8_t read_button(void) {
