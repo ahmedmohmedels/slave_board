@@ -2,13 +2,6 @@
 #include "gpio.h"
 #include "delay.h"
 
-/*
- * Button PB0 held:
- *   1. Buzzer "says" PHYSIOFIX in robotic tones (one time)
- *   2. Then LED breathes + buzzer dims frequency continuously
- * Release: both off, resets
- */
-
 #define LED_PORT   GPIOC
 #define LED_PIN    13U
 #define BTN_PORT   GPIOB
@@ -22,38 +15,43 @@
 #define BUZ_TICKS_MIN 5U
 #define BUZ_TICKS_MAX 50U
 
-/* Play a tone: freq in Hz, duration in ms */
-static void buzz_tone(uint32_t freq, uint32_t dur_ms) {
+/* Play one half-cycle and return 0 if button released (interrupt) */
+static uint8_t buzz_tone(uint32_t freq, uint32_t dur_ms) {
     uint32_t half_us = 500000U / freq;
     uint32_t cycles  = (dur_ms * 1000U) / (half_us * 2U);
     uint32_t i;
     for (i = 0; i < cycles; i++) {
+        if (GPIO_ReadPin(BTN_PORT, BTN_PIN) != 0U) return 0;  /* interrupted */
         GPIO_WritePin(BUZ_PORT, BUZ_PIN, 1);
         Delay_us(half_us);
         GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
         Delay_us(half_us);
     }
+    return 1;
 }
 
-static void buzz_gap(uint32_t ms) {
+static uint8_t buzz_gap(uint32_t ms) {
     GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
     Delay_ms(ms);
+    return (GPIO_ReadPin(BTN_PORT, BTN_PIN) == 0U) ? 1U : 0U;
 }
 
-/*
- * Robotic letter map — each letter = short sequence of tones
- * Two tones per letter: pitch encodes the letter, slight variation = robotic feel
- */
-static void say_physiofix(void) {
-    /* P */ buzz_tone(600, 80);  buzz_gap(40); buzz_tone(900, 60);  buzz_gap(80);
-    /* H */ buzz_tone(700, 60);  buzz_gap(30); buzz_tone(700, 60);  buzz_gap(30); buzz_tone(700, 60); buzz_gap(80);
-    /* Y */ buzz_tone(1100, 100); buzz_gap(30); buzz_tone(800, 60); buzz_gap(80);
-    /* S */ buzz_tone(1300, 50); buzz_gap(20); buzz_tone(1300, 50); buzz_gap(20); buzz_tone(1300, 50); buzz_gap(80);
-    /* I */ buzz_tone(1500, 120); buzz_gap(80);
-    /* O */ buzz_tone(500, 180);  buzz_gap(80);
-    /* F */ buzz_tone(900, 60);  buzz_gap(20); buzz_tone(900, 60);  buzz_gap(20); buzz_tone(1200, 80); buzz_gap(80);
-    /* I */ buzz_tone(1500, 120); buzz_gap(80);
-    /* X */ buzz_tone(1000, 80); buzz_gap(20); buzz_tone(600, 80);  buzz_gap(120);
+#define PLAY(freq, dur)  if (!buzz_tone(freq, dur))  goto done
+#define GAP(ms)          if (!buzz_gap(ms))           goto done
+
+static uint8_t say_physiofix(void) {
+    /* P */ PLAY(600,80);  GAP(40); PLAY(900,60);  GAP(80);
+    /* H */ PLAY(700,60);  GAP(30); PLAY(700,60);  GAP(30); PLAY(700,60);  GAP(80);
+    /* Y */ PLAY(1100,100);GAP(30); PLAY(800,60);  GAP(80);
+    /* S */ PLAY(1300,50); GAP(20); PLAY(1300,50); GAP(20); PLAY(1300,50); GAP(80);
+    /* I */ PLAY(1500,120);GAP(80);
+    /* O */ PLAY(500,180); GAP(80);
+    /* F */ PLAY(900,60);  GAP(20); PLAY(900,60);  GAP(20); PLAY(1200,80); GAP(80);
+    /* I */ PLAY(1500,120);GAP(80);
+    /* X */ PLAY(1000,80); GAP(20); PLAY(600,80);  GAP(120);
+    return 1;   /* completed */
+done:
+    return 0;   /* interrupted */
 }
 
 int main(void) {
@@ -63,7 +61,7 @@ int main(void) {
     uint32_t buz_tick = 0;
     uint32_t buz_half;
     uint32_t t;
-    uint8_t  said     = 0;   /* 1 = already played the word */
+    uint8_t  said     = 0;
 
     Delay_Init();
 
@@ -80,47 +78,33 @@ int main(void) {
     while (1) {
         if (GPIO_ReadPin(BTN_PORT, BTN_PIN) == 0U) {
 
-            /* Say "PHYSIOFIX" once on first press */
             if (!said) {
-                say_physiofix();
                 said = 1;
+                if (!say_physiofix()) goto released;  /* button released mid-word */
             }
 
-            /* LED + buzzer dim loop */
             buz_half = BUZ_TICKS_MIN + (BUZ_TICKS_MAX - BUZ_TICKS_MIN) * duty / STEP_COUNT;
 
             for (t = 0; t < STEP_COUNT; t++) {
                 if (t < duty) GPIO_WritePin(LED_PORT, LED_PIN, 0);
                 else          GPIO_WritePin(LED_PORT, LED_PIN, 1);
-
                 buz_tick++;
-                if (buz_tick >= buz_half) {
-                    buz_tick = 0;
-                    GPIO_TogglePin(BUZ_PORT, BUZ_PIN);
-                }
+                if (buz_tick >= buz_half) { buz_tick = 0; GPIO_TogglePin(BUZ_PORT, BUZ_PIN); }
                 Delay_us(TICK_US);
             }
 
             cycle++;
             if (cycle >= STEP_CYCLES) {
                 cycle = 0;
-                if (rising) {
-                    duty++;
-                    if (duty >= STEP_COUNT) { duty = STEP_COUNT; rising = 0; }
-                } else {
-                    if (duty == 0) rising = 1;
-                    else           duty--;
-                }
+                if (rising) { duty++; if (duty >= STEP_COUNT) { duty = STEP_COUNT; rising = 0; } }
+                else        { if (duty == 0) rising = 1; else duty--; }
             }
 
         } else {
+released:
             GPIO_WritePin(LED_PORT, LED_PIN, 1);
             GPIO_WritePin(BUZ_PORT, BUZ_PIN, 0);
-            duty     = 0;
-            rising   = 1;
-            cycle    = 0;
-            buz_tick = 0;
-            said     = 0;   /* reset so it plays again next press */
+            duty = 0; rising = 1; cycle = 0; buz_tick = 0; said = 0;
         }
     }
 }
