@@ -300,30 +300,7 @@ int main(void) {
         if (running) {
             uint32_t now = Delay_GetTick();
 
-            /* PC13 slow breath: full cycle = 2000ms, software PWM period = 20ms
-             * duty goes 0->100->0 over 2000ms → step every 20ms */
-            {
-                static uint32_t led_pwm_t   = 0;
-                static uint32_t led_step_t  = 0;
-                static uint8_t  led_duty    = 0;
-                static uint8_t  led_rising  = 1;
-                uint32_t led_on_ms;
-
-                /* advance brightness step every 20ms */
-                if ((now - led_step_t) >= 20U) {
-                    led_step_t = now;
-                    if (led_rising) { led_duty++; if (led_duty >= 100U) led_rising = 0; }
-                    else            { if (led_duty == 0U) led_rising = 1; else led_duty--; }
-                }
-
-                /* 20ms software PWM cycle (PC13 active LOW) */
-                led_on_ms = (uint32_t)led_duty * 20U / 100U;
-                if ((now - led_pwm_t) < led_on_ms)
-                    GPIO_WritePin(GPIOC, 13U, 0);   /* ON */
-                else
-                    GPIO_WritePin(GPIOC, 13U, 1);   /* OFF */
-                if ((now - led_pwm_t) >= 20U) led_pwm_t = now;
-            }
+            /* PC13 breath handled by SysTick ISR */
 
             if ((now - last_sec) >= 1000U) {
                 last_sec = now;
@@ -332,6 +309,7 @@ int main(void) {
             }
             if (rem_sec == 0U) {
                 running = 0; pwm_off();
+                led_breath_en = 0;
                 GPIO_WritePin(GPIOC, 13U, 1);   /* LED off */
                 buzz_tone(800,100); Delay_ms(300);
                 buzz_tone(800,300); Delay_ms(100); buzz_tone(800,100); Delay_ms(300);
@@ -353,6 +331,7 @@ int main(void) {
             btn = read_button();
             if (btn == BTN_SHORT) {
                 running = 0; pwm_off();
+                led_breath_en = 0;
                 GPIO_WritePin(GPIOC, 13U, 1);   /* LED off */
                 beep(200);
                 show_idle(idle_sel, mode_sel, pwr, time_min, freq_sel);
@@ -422,7 +401,7 @@ int main(void) {
                 if (idle_sel == CELL_START) {
                     rem_sec  = (uint32_t)time_min * 60U;
                     last_sec = Delay_GetTick(); pulse_t = Delay_GetTick();
-                    pulse_on = 1; running = 1; beep(300);
+                    pulse_on = 1; running = 1; led_breath_en = 1; beep(300);
                     LCD_Clear(); show_running(mode_sel, pwr, rem_sec);
                 } else if (idle_sel == CELL_TIME) {
                     set_time = 1; beep(100); show_set_time(time_min);
